@@ -20,9 +20,17 @@ from app.utils.request_logging import trace_sdk_call
 
 
 def chat_completion(client, *, prompt, model_name, llm_provider, base_url) -> str:
+    extra = {}
+    # [engine_ext] Local thinking models (e.g. qwen3.5) spend minutes "thinking" and
+    # time out on JSON answers. config.toml `ollama_think = false` (default) turns it off.
+    if llm_provider == "ollama":
+        from app.config import config
+
+        if not config.app.get("ollama_think", False):
+            extra["extra_body"] = {"reasoning_effort": "none"}
     response = trace_sdk_call(
         llm_provider, base_url, client.chat.completions.create,
-        model=model_name, messages=[{"role": "user", "content": prompt}]
+        model=model_name, messages=[{"role": "user", "content": prompt}], **extra
     )
     if response:
         if isinstance(response, ChatCompletion):
