@@ -52,8 +52,11 @@ video_script_prompt = "Write exactly ONE paragraph: 3 to 4 short sentences, 50 t
 ```
 engine_ext\make_video.cmd "why the Burj Khalifa is so tall"
 engine_ext\make_video.cmd --script-file my_script.txt --images "C:\path\to\photos"
+engine_ext\make_video.cmd --script-file my_script.txt --terms "perfume bottle, gift box"
 ```
 It prints where the video is and the script (fact-check it!).
+`--terms` picks the Pixabay search words yourself (best for product videos: Pixabay has
+no brand names, so search for what the product looks like).
 
 ## Script model
 `ollama_model_name = "qwen3-coder:30b"`: fewer wrong facts than qwen3.5:4b in our test

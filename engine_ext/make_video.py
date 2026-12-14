@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--script-file", type=Path, help="text file with your own script")
     parser.add_argument("--images", type=Path, help="folder with your own images/videos (instead of Pixabay)")
     parser.add_argument("--voice", default="chatterbox:the_storyteller")
+    parser.add_argument("--terms", help="stock footage search words, comma separated (e.g. 'perfume bottle, gift box')")
     parser.add_argument("--landscape", action="store_true", help="16:9 instead of 9:16")
     args = parser.parse_args()
 
@@ -47,6 +48,9 @@ def main():
     else:
         text = args.script_file.read_text(encoding="utf-8")
         cmd += ["--video-script", text, "--video-subject", text[:60]]
+
+    if args.terms:
+        cmd += ["--video-terms", args.terms]
 
     if args.images is not None:
         if not args.images.is_dir():
