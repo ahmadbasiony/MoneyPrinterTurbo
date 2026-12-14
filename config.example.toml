@@ -720,7 +720,7 @@ api_route_model_name = ""
 # Ollama. Leave base_url empty to use the environment-aware local default.
 # Set model_name to a model installed by `ollama pull` or shown by `ollama list`.
 ollama_base_url = ""
-ollama_model_name = ""
+ollama_model_name = ""
 # [engine_ext] false = no 'thinking' (much faster, needed for qwen3.5 JSON answers)
 ollama_think = false
 
