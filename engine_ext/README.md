@@ -34,3 +34,14 @@ Videos are saved in `storage\tasks\<task id>\final-1.mp4`.
    Voice names are your Voice Studio profile names, lowercase with `_`. Add new ones to
    `[chatterbox] voices` in config.toml.
 - Each video adds one take to Voice Studio's history (it keeps 200, starred takes are never removed).
+
+## Recommended [ui] settings in config.toml (Shorts style)
+```
+font_size = 120
+stroke_width = 5
+video_script_prompt = "Write exactly ONE paragraph: 3 to 4 short sentences, 50 to 70 words in total. Use only well-known facts that are definitely true; if unsure, leave it out. Use metric units. Write numbers as digits."
+```
+- The small local model ignores "number of paragraphs", so the prompt above controls length (~20 s video).
+- Captions: `--subtitle-display-mode word_by_word --subtitle-animation pop_spring --subtitle-position two_thirds_bottom`
+- Stock footage: Pixabay (`video_source = "pixabay"`, key in `pixabay_api_keys`). Pexels stopped issuing new keys.
+- Always fact-check AI scripts: qwen3.5:4b still gets numbers wrong.
