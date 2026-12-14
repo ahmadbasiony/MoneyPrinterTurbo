@@ -48,6 +48,8 @@ def ken_burns(image: Path, out: Path, seconds: float, motion: str, fps: int = 30
         "pan_left": ("1.2", f"(iw-iw/zoom)*(1-on/{f})", cy),
         "pan_right": ("1.2", f"(iw-iw/zoom)*on/{f}", cy),
         "pan_up": ("1.2", cx, f"(ih-ih/zoom)*(1-on/{f})"),
+        # ends exactly where "zoom_in" starts (zoom 1.0), so a replay flows on seamlessly
+        "loop_back": (f"1.12-0.12*on/{f}", cx, cy),
     }
     if motion not in moves:
         raise ValueError(f"unknown motion: {motion}")
@@ -62,10 +64,34 @@ def ken_burns(image: Path, out: Path, seconds: float, motion: str, fps: int = 30
         raise RuntimeError(r.stderr)
 
 
-def add_label(src: Path, dst: Path) -> None:
-    font = str(FONT).replace("\\", "/").replace(":", "\\:")
+def ff_path(path: Path) -> str:
+    """Path written so ffmpeg filters accept it (forward slashes, escaped drive colon)."""
+    return str(path).replace("\\", "/").replace(":", "\\:")
+
+
+def wrap(text: str, width: int = 16) -> str:
+    lines, cur = [], ""
+    for word in text.split():
+        if cur and len(cur) + 1 + len(word) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = f"{cur} {word}".strip()
+    return "\n".join(lines + [cur])
+
+
+def add_label(src: Path, dst: Path, hook: str | None = None, hook_s: float = 2.5) -> None:
+    font = ff_path(FONT)
     vf = (f"drawtext=fontfile='{font}':text='{LABEL}':fontsize=34:fontcolor=white:"
           "x=(w-text_w)/2:y=110:box=1:boxcolor=black@0.45:boxborderw=14")
+    if hook:
+        # big hook text for the first seconds (read from a file so quotes/apostrophes are safe)
+        hook_file = dst.parent / "hook.txt"
+        hook_file.write_text(wrap(hook), encoding="utf-8")
+        # sits just under the #ad label, above the captions, in its own dark box
+        vf += (f",drawtext=fontfile='{font}':textfile='{ff_path(hook_file)}':fontsize=92:fontcolor=white:"
+               "line_spacing=8:text_align=C:x=(w-text_w)/2:y=200:box=1:boxcolor=black@0.6:boxborderw=26:"
+               f"enable='lt(t,{hook_s})'")
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", vf,
                         "-c:v", "libx264", "-crf", "18", "-c:a", "copy", str(dst)], capture_output=True, text=True)
     if r.returncode:
@@ -78,9 +104,12 @@ def main():
     p.add_argument("--product", help="what the product looks like, in words, no brand names")
     p.add_argument("--prompts-file", type=Path, help="one image prompt per line (instead of --product)")
     p.add_argument("--out-dir", type=Path, help="work folder (default: ai_videos\\<script name>)")
-    p.add_argument("--seconds", type=float, default=4.0, help="seconds per image (default 4)")
+    p.add_argument("--seconds", type=float, default=2.2, help="seconds per image (default 2.2, see viral_playbook.md)")
     p.add_argument("--voice", default="chatterbox:the_storyteller")
     p.add_argument("--seed", type=int, default=None, help="same seed = same images")
+    p.add_argument("--hook", help="big on-screen text for the first seconds, e.g. 'You SLEEP in this?'")
+    p.add_argument("--hook-seconds", type=float, default=2.5)
+    p.add_argument("--loop", action="store_true", help="end on the first picture so the replay is seamless")
     a = p.parse_args()
 
     if not a.script_file.is_file():
@@ -112,7 +141,8 @@ def main():
     # 2) slow zoom / pan clips (old clips are rebuilt so they match the images)
     for old in clips.glob("*.mp4"):
         old.unlink()
-    for i, img in enumerate(sorted(imgs.glob("*.png"))):
+    for i in range(len(prompts)):
+        img = imgs / f"{i + 1:02d}.png"
         print(f"Moving picture {i + 1}...", flush=True)
         ken_burns(img, clips / f"{img.stem}.mp4", a.seconds, MOTIONS[i % len(MOTIONS)])
 
@@ -129,9 +159,22 @@ def main():
     except (ValueError, IndexError):
         sys.exit("Could not find the finished video in the engine output.")
 
-    # 4) disclosure label
+    # 4) optional loop: a short last shot that zooms back to the exact opening frame
+    if a.loop:
+        tail = out / "loop_tail.mp4"
+        ken_burns(imgs / "01.png", tail, 0.8, "loop_back")
+        looped = out / "looped.mp4"
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(tail), "-filter_complex",
+                            "[1:v]fps=30,setsar=1[t];[0:v]setsar=1[m];[m][t]concat=n=2:v=1:a=0[v];[0:a]apad[a]",
+                            "-map", "[v]", "-map", "[a]", "-shortest", "-c:v", "libx264", "-crf", "18",
+                            "-c:a", "aac", "-b:a", "192k", str(looped)], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("Adding the loop failed:\n" + r.stderr[-800:])
+        video = looped
+
+    # 5) disclosure label (+ hook text)
     final = out / f"{a.script_file.stem}_ai.mp4"
-    add_label(video, final)
+    add_label(video, final, a.hook, a.hook_seconds)
     print(f"\nFinished: {final}")
     print("When posting: tick the platform's 'AI-generated content' box and start the description with the #ad line.")
 

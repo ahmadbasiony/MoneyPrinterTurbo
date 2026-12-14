@@ -72,3 +72,4 @@ Start `start_comfyui.cmd` and the Voice Studio bridge first, then:
 - About 2 to 4 minutes per video (about 40 s per picture plus the engine).
 - Images that already exist are kept. Delete one (for example `images\04.png`) to remake just that picture.
 - The output carries the label "#ad · Amazon affiliate link · AI visuals". When posting, tick the platform's AI-content box.
+- Viral options (see `viral_playbook.md`): `--hook "You SLEEP in this mask?"` adds big text for the first 2.5 s, `--loop` ends on the opening frame so the replay is seamless, and each picture now shows for 2.2 s by default.
