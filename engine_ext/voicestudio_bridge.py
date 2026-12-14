@@ -11,6 +11,7 @@ Run (standard library only, any Python 3.12):
 """
 import argparse
 import http.server
+import io
 import json
 import re
 import subprocess
@@ -18,6 +19,7 @@ import sys
 import traceback
 import urllib.request
 import uuid
+import wave
 
 upstream = "http://127.0.0.1:3900"
 MAX_BODY = 200_000
@@ -52,6 +54,47 @@ def generate(text, profile_id, speed):
         if resp.getcode() != 200:
             raise RuntimeError(f"Voice Studio returned HTTP {resp.getcode()}")
         return resp.read()
+
+
+CHUNK_CHARS = 180  # Voice Studio stops after about 16 s of speech, so send short pieces
+
+
+def chunks(text):
+    """Split text into pieces of whole sentences, each about CHUNK_CHARS or less."""
+    parts, cur = [], ""
+    for sent in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if cur and len(cur) + 1 + len(sent) > CHUNK_CHARS:
+            parts.append(cur)
+            cur = sent
+        else:
+            cur = f"{cur} {sent}".strip()
+    if cur:
+        parts.append(cur)
+    return parts
+
+
+def join_wavs(wavs, gap_s=0.12, tail_s=0.5):
+    """Join WAV pieces (same format) with a short pause between them and a pause at the end."""
+    out = io.BytesIO()
+    with wave.open(io.BytesIO(wavs[0])) as first:
+        params = first.getparams()
+    frame = params.sampwidth * params.nchannels
+    silence = lambda secs: bytes(int(params.framerate * secs) * frame)
+    with wave.open(out, "wb") as w:
+        w.setparams(params)
+        for i, data in enumerate(wavs):
+            with wave.open(io.BytesIO(data)) as r:
+                if (r.getframerate(), r.getsampwidth(), r.getnchannels()) != (params.framerate, params.sampwidth, params.nchannels):
+                    raise RuntimeError("Voice Studio returned pieces in different audio formats")
+                if i:
+                    w.writeframes(silence(gap_s))
+                w.writeframes(r.readframes(r.getnframes()))
+        w.writeframes(silence(tail_s))  # so the last word is never clipped
+    return out.getvalue()
+
+
+def speak(text, profile_id, speed):
+    return join_wavs([generate(t, profile_id, speed) for t in chunks(text)])
 
 
 def wav_to_mp3(wav):
@@ -120,7 +163,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not profile_id:
             return self._json(400, {"error": "unknown voice"})
         try:
-            wav = generate(text, profile_id, speed)
+            wav = speak(text, profile_id, speed)
             if data.get("response_format") == "wav":
                 return self._send(200, wav, "audio/wav")
             return self._send(200, wav_to_mp3(wav), "audio/mpeg")
