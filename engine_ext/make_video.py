@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--voice", default="chatterbox:the_storyteller")
     parser.add_argument("--terms", help="stock footage search words, comma separated (e.g. 'perfume bottle, gift box')")
     parser.add_argument("--landscape", action="store_true", help="16:9 instead of 9:16")
+    parser.add_argument("--rate", type=float, help="voice speed, e.g. 1.15 = 15%% faster")
     args = parser.parse_args()
 
     if (args.topic is None) == (args.script_file is None):
@@ -48,6 +49,9 @@ def main():
     else:
         text = args.script_file.read_text(encoding="utf-8")
         cmd += ["--video-script", text, "--video-subject", text[:60]]
+
+    if args.rate:
+        cmd += ["--voice-rate", str(args.rate)]
 
     if args.terms:
         cmd += ["--video-terms", args.terms]

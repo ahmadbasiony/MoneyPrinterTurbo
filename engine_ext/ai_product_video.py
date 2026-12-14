@@ -69,7 +69,7 @@ def ff_path(path: Path) -> str:
     return str(path).replace("\\", "/").replace(":", "\\:")
 
 
-def wrap(text: str, width: int = 16) -> str:
+def wrap(text: str, width: int = 20) -> str:
     lines, cur = [], ""
     for word in text.split():
         if cur and len(cur) + 1 + len(word) > width:
@@ -89,8 +89,8 @@ def add_label(src: Path, dst: Path, hook: str | None = None, hook_s: float = 2.5
         hook_file = dst.parent / "hook.txt"
         hook_file.write_text(wrap(hook), encoding="utf-8")
         # sits just under the #ad label, above the captions, in its own dark box
-        vf += (f",drawtext=fontfile='{font}':textfile='{ff_path(hook_file)}':fontsize=92:fontcolor=white:"
-               "line_spacing=8:text_align=C:x=(w-text_w)/2:y=200:box=1:boxcolor=black@0.6:boxborderw=26:"
+        vf += (f",drawtext=fontfile='{font}':textfile='{ff_path(hook_file)}':fontsize=80:fontcolor=white:"
+               "line_spacing=-14:text_align=C:x=(w-text_w)/2:y=200:box=1:boxcolor=black@0.6:boxborderw=26:"
                f"enable='lt(t,{hook_s})'")
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", vf,
                         "-c:v", "libx264", "-crf", "18", "-c:a", "copy", str(dst)], capture_output=True, text=True)
@@ -106,6 +106,7 @@ def main():
     p.add_argument("--out-dir", type=Path, help="work folder (default: ai_videos\\<script name>)")
     p.add_argument("--seconds", type=float, default=2.2, help="seconds per image (default 2.2, see viral_playbook.md)")
     p.add_argument("--voice", default="chatterbox:the_storyteller")
+    p.add_argument("--rate", type=float, help="voice speed, e.g. 1.15 = 15%% faster")
     p.add_argument("--seed", type=int, default=None, help="same seed = same images")
     p.add_argument("--hook", help="big on-screen text for the first seconds, e.g. 'You SLEEP in this?'")
     p.add_argument("--hook-seconds", type=float, default=2.5)
@@ -148,7 +149,8 @@ def main():
 
     # 3) voice + captions with the engine
     r = subprocess.run([sys.executable, str(HERE / "make_video.py"), "--script-file", str(a.script_file),
-                        "--images", str(clips), "--voice", a.voice], capture_output=True, text=True,
+                        "--images", str(clips), "--voice", a.voice] + (["--rate", str(a.rate)] if a.rate else []),
+                       capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     print(r.stdout)
     if r.returncode:
