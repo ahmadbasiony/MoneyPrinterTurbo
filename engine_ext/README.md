@@ -45,3 +45,16 @@ video_script_prompt = "Write exactly ONE paragraph: 3 to 4 short sentences, 50 t
 - Captions: `--subtitle-display-mode word_by_word --subtitle-animation pop_spring --subtitle-position two_thirds_bottom`
 - Stock footage: Pixabay (`video_source = "pixabay"`, key in `pixabay_api_keys`). Pexels stopped issuing new keys.
 - Always fact-check AI scripts: qwen3.5:4b still gets numbers wrong.
+
+## Easiest way: make_video.cmd (uses all settings above)
+1. Open Voice Studio, double-click `engine_ext\start_voicestudio_bridge.cmd`.
+2. In a terminal in the Video Engine folder:
+```
+engine_ext\make_video.cmd "why the Burj Khalifa is so tall"
+engine_ext\make_video.cmd --script-file my_script.txt --images "C:\path\to\photos"
+```
+It prints where the video is and the script (fact-check it!).
+
+## Script model
+`ollama_model_name = "qwen3-coder:30b"`: fewer wrong facts than qwen3.5:4b in our test
+(`engine_ext\compare_script_models.py` runs both on the same topics). Still invents some numbers.
