@@ -25,3 +25,12 @@ Videos are saved in `storage\tasks\<task id>\final-1.mp4`.
 - config.toml: `subtitle_provider = "whisper"`, `[whisper] model_size = "large-v3-turbo"`.
 - Tip: write numbers as digits in your script (100, not "one hundred") so captions match.
 - TikTok-style: `--subtitle-display-mode word_by_word --subtitle-animation pop_spring`.
+
+## Your Voice Studio voices (best option)
+1. Open the Voice Studio app (its backend runs on 127.0.0.1:3900).
+2. Double-click `engine_ext\start_voicestudio_bridge.cmd` and keep it open (bridge on 127.0.0.1:8881).
+3. In the engine, pick the voice `chatterbox:the_storyteller` (the engine's "Chatterbox" slot is
+   pointed at the bridge in config.toml: `[chatterbox] base_url = "http://127.0.0.1:8881/v1"`).
+   Voice names are your Voice Studio profile names, lowercase with `_`. Add new ones to
+   `[chatterbox] voices` in config.toml.
+- Each video adds one take to Voice Studio's history (it keeps 200, starred takes are never removed).
