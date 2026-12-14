@@ -56,7 +56,7 @@ def main():
         if not args.images.is_dir():
             parser.error("--images must be a folder.")
         exts = {".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov"}
-        files = sorted(p for p in args.images.iterdir() if p.is_file() and p.suffix.lower() in exts)
+        files = sorted(p.resolve() for p in args.images.iterdir() if p.is_file() and p.suffix.lower() in exts)
         if not files:
             parser.error("No images or videos found in that folder.")
         cmd += ["--video-source", "local", "--video-materials", ",".join(str(p) for p in files),

@@ -61,3 +61,14 @@ no brand names, so search for what the product looks like).
 ## Script model
 `ollama_model_name = "qwen3-coder:30b"`: fewer wrong facts than qwen3.5:4b in our test
 (`engine_ext\compare_script_models.py` runs both on the same topics). Still invents some numbers.
+
+## AI product video (100% AI visuals, free, on this PC)
+Start `start_comfyui.cmd` and the Voice Studio bridge first, then:
+
+    ..\.venv\Scripts\python.exe ai_product_video.py --script-file my_script.txt --prompts-file my_scenes.txt --seconds 3.3
+
+- `my_scenes.txt`: one picture idea per line, describing the product in words only (no brand names, no packaging text).
+  Or use `--product "pink jelly face mask"` to fill in 5 built-in scenes.
+- About 2 to 4 minutes per video (about 40 s per picture plus the engine).
+- Images that already exist are kept. Delete one (for example `images\04.png`) to remake just that picture.
+- The output carries the label "#ad · Amazon affiliate link · AI visuals". When posting, tick the platform's AI-content box.
